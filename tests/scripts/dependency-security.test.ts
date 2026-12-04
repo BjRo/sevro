@@ -54,3 +54,25 @@ test("GHSA-r4xh-jqrq-34v2: TOML parses repeated dot-free table headers", () => {
     assert.equal(Object.keys(parsed.entry[count - 1]).length, 0);
   `);
 }, 15_000);
+
+test.each([
+  { label: "double", opening: '"', closing: "'" },
+  { label: "single", opening: "'", closing: '"' },
+])(
+  "GHSA-r7fv-28h4-cvq7: smartquotes handles unmatched $label quotes",
+  ({ opening, closing }) => {
+    dependencySecurityProbe(`
+    import assert from "node:assert/strict";
+    import MarkdownIt from "markdown-it";
+    const parser = new MarkdownIt({ typographer: true });
+    const count = 300_000;
+    const input = (${JSON.stringify(opening)} + "a ").repeat(count)
+      + ("b" + ${JSON.stringify(closing)} + " ").repeat(count);
+    assert.equal(parser.render(input),
+      "<p>" + input.trimEnd().replaceAll('"', "&quot;") + "</p>\\n");
+    assert.equal(parser.render('"Hello," she said. \\'Hi!\\''),
+      "<p>“Hello,” she said. ‘Hi!’</p>\\n");
+  `);
+  },
+  15_000,
+);
