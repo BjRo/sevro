@@ -88,16 +88,24 @@ test("exact JSON checks reject surrounding prose", () => {
     defined(gradeOutput('```json\n{"ok":true}\n```', true, checks)[0]).status,
   ).toBe("passed");
 });
-test("schema checks validate inline schemas without reading candidate paths", () => {
+test("schema checks resolve nested relative references within the inline schema", () => {
   const checks = prepareOutputChecks([
     {
       id: "shape",
       grader: "sevro.schema",
       configuration: {
         schema: {
-          type: "object",
-          required: ["status"],
-          properties: { status: { const: "ready" } },
+          $id: "https://schemas.example.test/root.json",
+          $ref: "checks/result.json",
+          $defs: {
+            result: {
+              $id: "checks/result.json",
+              type: "object",
+              required: ["status"],
+              properties: { status: { $ref: "../definitions/status.json" } },
+            },
+            status: { $id: "definitions/status.json", const: "ready" },
+          },
         },
       },
     },
