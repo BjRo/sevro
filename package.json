@@ -85,7 +85,7 @@
     "@types/markdown-it": "14.1.2",
     "@types/shell-quote": "1.7.5",
     "dependency-cruiser": "18.8.0",
-    "eslint": "10.12.0",
+    "eslint": "10.15.0",
     "fast-check": "4.10.2",
     "github-slugger": "2.0.0",
     "istanbul-lib-coverage": "3.2.2",
@@ -95,7 +95,7 @@
     "markdown-it": "14.3.3",
     "prettier": "3.9.9",
     "shell-quote": "1.12.0",
-    "typescript-eslint": "8.71.1"
+    "typescript-eslint": "8.73.0"
   },
   "engines": {
     "node": ">=24.13.0"
