@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import cases from "../../.agents/skills/sevro-guide/evals/cases.json";
 import { inspectMarkdown } from "../../scripts/check-docs";
+import { shellExample } from "../../scripts/documentation-example-results";
 import {
   effectAttempts,
   inspectedSources,
@@ -47,6 +48,34 @@ test("Markdown and HTML images need alternatives and fenced commands need langua
   );
   expect(page.links).toEqual(["logo.png", "other.png"]);
   expect(page.errors).toHaveLength(3);
+});
+
+test.each([
+  { label: "comment", opener: "<!--" },
+  { label: "processing instruction", opener: "<?x" },
+  { label: "declaration", opener: "<!A" },
+  { label: "CDATA", opener: "<![CDATA[" },
+])(
+  "GHSA-vfgh-jcmw-g37q: documentation preserves links after malformed inline $label",
+  ({ opener }) => {
+    const page = inspectMarkdown(
+      "/tmp/page.md",
+      `# Stable\n\nx ${opener.repeat(64)}\n\n[valid](target.md#section)\n`,
+    );
+    expect([...page.anchors]).toEqual(["stable"]);
+    expect(page.links).toEqual(["target.md#section"]);
+    expect(page.errors).toEqual([]);
+  },
+);
+
+test("HTML-enabled documentation preserves anchors and shell example markers", () => {
+  const source =
+    '<a id="stable" href="target.md">Target</a>\n\n<!-- sevro-example:sample -->\n```sh\necho sample\n```\n';
+  const page = inspectMarkdown("/tmp/page.md", source);
+  expect([...page.anchors]).toEqual(["stable"]);
+  expect(page.links).toEqual(["target.md"]);
+  expect(page.errors).toEqual([]);
+  expect(shellExample(source, "sample")).toBe("echo sample\n");
 });
 
 test("Declarative guide answer rules reject generic reassurance", () => {
