@@ -300,6 +300,6 @@ reported as newly measured coverage. Releases perform no local test reruns.
 The [coverage tooling README](../scripts/coverage/README.md) explains the maintained
 pipeline and file responsibilities. Fresh CI reports provide candidate-specific evidence.
 
-References: [Darrow's Python quality contract](https://github.com/BjRo/darrow/blob/main/docs/specs/python-quality.md),
+References: [Darrow's Python quality contract](https://github.com/BjRo/darrow/blob/main/docs/python-quality.md),
 [typescript-eslint presets](https://typescript-eslint.io/users/configs/),
 [ESLint complexity semantics](https://eslint.org/docs/latest/rules/complexity).
