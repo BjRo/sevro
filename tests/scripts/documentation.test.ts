@@ -78,6 +78,35 @@ test("HTML-enabled documentation preserves anchors and shell example markers", (
   expect(shellExample(source, "sample")).toBe("echo sample\n");
 });
 
+test.each([
+  { label: "label", source: "[unfinished\ncontinued label\n" },
+  {
+    label: "title",
+    source: '[unused]: missing.md "unfinished\ncontinued title\n',
+  },
+])(
+  "GHSA-gfr2-rv44-r23c: documentation handles an unfinished multiline reference $label",
+  ({ source }) => {
+    const page = inspectMarkdown(
+      "/tmp/page.md",
+      `${source}\n# Stable\n\n[valid][target]\n\n[target]: target.md#stable\n`,
+    );
+    expect([...page.anchors]).toEqual(["stable"]);
+    expect(page.links).toEqual(["target.md#stable"]);
+    expect(page.errors).toEqual([]);
+  },
+);
+
+test("documentation resolves multiline reference labels and titles", () => {
+  const page = inspectMarkdown(
+    "/tmp/page.md",
+    '# Stable\n\n[valid][multi line]\n\n[multi\nline]: target.md#stable "A title\ncontinued on another line"\n',
+  );
+  expect([...page.anchors]).toEqual(["stable"]);
+  expect(page.links).toEqual(["target.md#stable"]);
+  expect(page.errors).toEqual([]);
+});
+
 test("Declarative guide answer rules reject generic reassurance", () => {
   for (const id of ["explicit", "missing", "unauthorized"]) {
     const selected = cases.find((item) => item.id === id);

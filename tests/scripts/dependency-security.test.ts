@@ -76,3 +76,17 @@ test.each([
   },
   15_000,
 );
+
+test("GHSA-gfr2-rv44-r23c: reference labels count Unicode code points", () => {
+  dependencySecurityProbe(`
+    import assert from "node:assert/strict";
+    import MarkdownIt from "markdown-it";
+    const parser = new MarkdownIt();
+    const accepted = "😀".repeat(999);
+    assert.equal(parser.render("[valid][" + accepted + "]\\n\\n[" + accepted + "]: /target\\n"),
+      '<p><a href="/target">valid</a></p>\\n');
+    const rejected = "a".repeat(1000);
+    const html = parser.render("[invalid][" + rejected + "]\\n\\n[" + rejected + "]: /target\\n");
+    assert.equal(html.includes('<a href="/target">'), false);
+  `);
+}, 15_000);
