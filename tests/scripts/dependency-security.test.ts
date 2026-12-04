@@ -25,3 +25,32 @@ test("GHSA-253c-mchw-3w2r: linkify handles repeated unknown schemes", () => {
       '<p>Contact <a href="mailto:a@b.co">a@b.co</a></p>\\n');
   `);
 }, 15_000);
+
+test("GHSA-r4xh-jqrq-34v2: TOML parses flat dot-free keys", () => {
+  dependencySecurityProbe(`
+    import assert from "node:assert/strict";
+    import { parse } from "smol-toml";
+    const count = 512_000;
+    const input = Array.from({ length: count }, (_, index) => "k" + index + " = 1\\n").join("");
+    const parsed = parse(input);
+    assert.equal(Object.keys(parsed).length, count);
+    assert.equal(parsed.k0, 1);
+    assert.equal(parsed["k" + (count - 1)], 1);
+    const configured = parse('agents.max_concurrent_threads_per_session = 7\\n"quoted.key" = 9\\n',
+      { integersAsBigInt: true });
+    assert.equal(configured.agents.max_concurrent_threads_per_session, 7n);
+    assert.equal(configured["quoted.key"], 9n);
+  `);
+}, 15_000);
+
+test("GHSA-r4xh-jqrq-34v2: TOML parses repeated dot-free table headers", () => {
+  dependencySecurityProbe(`
+    import assert from "node:assert/strict";
+    import { parse } from "smol-toml";
+    const count = 1_000_000;
+    const parsed = parse('[["entry"]]\\n'.repeat(count));
+    assert.equal(parsed.entry.length, count);
+    assert.equal(Object.keys(parsed.entry[0]).length, 0);
+    assert.equal(Object.keys(parsed.entry[count - 1]).length, 0);
+  `);
+}, 15_000);
