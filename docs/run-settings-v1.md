@@ -65,8 +65,11 @@ with semantic checks can use this manifest:
 
 Replace model placeholders with installed-host-supported model names and supply
 the [native prerequisites and authentication](native-hosts.md). Models and
-efforts are never inferred or copied between roles. Candidate Claude uses
-`host: "claude"` and its own explicit `model`/`effort`. An optional advisory
+efforts are never inferred or copied between roles. Claude routes use
+`host: "claude"`, `semantic-host: "claude"`, or `advisory-host: "claude"`
+with each role's explicit model and effort. They share the Claude binary and
+[credential sources](native-hosts.md); a Claude-only manifest needs no Codex
+authentication or executable. An optional advisory
 route uses `advisory-host`, `advisory-model` and `advisory-effort`; advisory
 review requires a Git fixture and remains separate from the task verdict.
 Injected adapters continue to declare their own model and effort.

@@ -41,8 +41,14 @@ export function effectiveSettings(prepared: PreparedInvocation) {
     runStateRoot: invocation.runStateRoot,
     runtimeConfigFile: selectedRuntimeFile(prepared),
     candidate: routeSettings(host, invocation.codex ?? invocation.claude),
-    semantic: routeSettings(semanticHost, invocation.semanticCodex),
-    advisory: routeSettings(advisoryHost, invocation.advisoryCodex),
+    semantic: routeSettings(
+      semanticHost,
+      invocation.semanticCodex ?? invocation.semanticClaude,
+    ),
+    advisory: routeSettings(
+      advisoryHost,
+      invocation.advisoryCodex ?? invocation.advisoryClaude,
+    ),
     codexEntrypoint: selectedEntrypoint(invocation),
     agentConcurrencyLimit: prepared.agentConcurrencyLimit,
     shellIsolation: Boolean(invocation.shellIsolation),
@@ -101,19 +107,20 @@ function selectedEntrypoint(invocation: PreparedInvocation["invocation"]) {
 function projectSettings(
   invocation: PreparedInvocation["invocation"],
 ): boolean {
-  return invocation.claude?.projectSettings ?? false;
+  return selectedClaude(invocation)?.projectSettings ?? false;
 }
 
 function legacyRuntimeSettings(invocation: PreparedInvocation["invocation"]) {
   return {
     toolchainBinDir: selectedToolchain(invocation),
-    claudeUvCacheDir: invocation.claude?.uvCacheDir ?? null,
+    claudeUvCacheDir: selectedClaude(invocation)?.uvCacheDir ?? null,
   };
 }
 
 function selectedToolchain(invocation: PreparedInvocation["invocation"]) {
   return (
-    (invocation.shellIsolation ?? invocation.claude)?.toolchainBinDir ?? null
+    (invocation.shellIsolation ?? selectedClaude(invocation))
+      ?.toolchainBinDir ?? null
   );
 }
 
@@ -132,9 +139,25 @@ export function assessmentSettings(prepared: PreparedInvocation) {
     ...legacyRuntimeSettings(invocation),
     candidateTimeoutMs: nativeSettings(invocation.codex ?? invocation.claude)
       .timeoutMs,
-    semanticTimeoutMs: nativeSettings(invocation.semanticCodex).timeoutMs,
-    advisoryTimeoutMs: nativeSettings(invocation.advisoryCodex).timeoutMs,
-    claudeProjectSettings: invocation.claude?.projectSettings ?? false,
+    ...gradingTimeouts(invocation),
+    claudeProjectSettings: selectedClaude(invocation)?.projectSettings ?? false,
+  };
+}
+
+function selectedClaude(invocation: PreparedInvocation["invocation"]) {
+  return (
+    invocation.claude ?? invocation.semanticClaude ?? invocation.advisoryClaude
+  );
+}
+
+function gradingTimeouts(invocation: PreparedInvocation["invocation"]) {
+  return {
+    semanticTimeoutMs: nativeSettings(
+      invocation.semanticCodex ?? invocation.semanticClaude,
+    ).timeoutMs,
+    advisoryTimeoutMs: nativeSettings(
+      invocation.advisoryCodex ?? invocation.advisoryClaude,
+    ).timeoutMs,
   };
 }
 

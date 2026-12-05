@@ -148,33 +148,22 @@ export async function hostArguments(
   ];
 }
 
-export async function semanticArguments(
-  options: RecipeOptions,
-  state: string,
-): Promise<string[]> {
+export function semanticArguments(options: RecipeOptions): string[] {
   if (options.recipe !== "semantic") return [];
   if (options.route === "deterministic")
     return ["--semantic-adapter-module", recipeFile("semantic-judge.ts")];
   const model = selectedModel(options.dry, "SEVRO_RECIPE_JUDGE_MODEL");
   if (!model)
     throw new Error(
-      "Set SEVRO_RECIPE_JUDGE_MODEL for the separate Codex judge route",
+      "Set SEVRO_RECIPE_JUDGE_MODEL for the separate native judge route",
     );
-  const args = [
+  return [
     "--semantic-host",
-    "codex",
+    options.route,
     "--semantic-model",
     model,
     "--semantic-effort",
     "medium",
-  ];
-  if (options.route === "codex") return args;
-  return [
-    ...args,
-    "--codex-bin",
-    requireTool("codex"),
-    "--codex-auth-file",
-    await codexAuthentication(options, state),
   ];
 }
 

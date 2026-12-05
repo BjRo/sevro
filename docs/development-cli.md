@@ -369,11 +369,15 @@ is graded, and only complete per-call usage and cost series are summed.
 For cases with `sevro.semantic` checks, also pass
 `--semantic-adapter-module /absolute/path/semantic-adapter.js` to load an
 explicit second `HostAdapter` for grading. Alternatively, select the bundled
-Codex route with `--semantic-host codex --semantic-model <model>
+native route with `--semantic-host codex --semantic-model <model>
 --semantic-effort <effort>`. That route also requires `--codex-bin` and
 `--codex-auth-file`, shared with a Codex candidate route when present. The binary
 defaults to the explicitly selected `codex` on `PATH`. The two
-semantic route options are exclusive. The candidate and semantic routes are
+semantic route options are exclusive. Select `--semantic-host claude` with
+`--semantic-model <model> --semantic-effort <effort>` to grade through Claude
+using the same binary and credential sources as `--host claude`: an explicit
+credential file, `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`, or a saved login.
+A Claude-only run needs no Codex binary or authentication. The candidate and semantic routes are
 recorded separately in evidence and evaluation identity. The semantic adapter
 runs after a complete candidate response in its own empty workspace; missing
 or malformed semantic verdicts produce a grading error.
@@ -382,7 +386,9 @@ For generated Git or repository fixtures, add
 `--advisory-adapter-module /absolute/path/advisory-adapter.js` to request an
 independent quality review. Alternatively, use `--advisory-host codex
 --advisory-model <model> --advisory-effort <effort>` with the shared Codex binary
-and auth file options. Repeat `--advisory-exclude <fixture-relative-path>` for
+and auth file options. Use `--advisory-host claude` with the same model and
+effort flags for a Claude reviewer using the Claude credential sources above.
+Each grader records its own host, model and effort. Repeat `--advisory-exclude <fixture-relative-path>` for
 additional evaluator files to omit from the review view. The reviewer sees the
 candidate change in a separate Git workspace, with root `.agents`, `.claude`,
 `.codex`, and Git history withheld. Its structured assessment, usage, and raw

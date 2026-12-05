@@ -27,8 +27,14 @@ function overrideSecondary(
   explicit: RunValues,
   role: "semantic" | "advisory",
 ): void {
-  if (explicit[`${role}-host`] !== undefined)
+  if (explicit[`${role}-host`] !== undefined) {
     Reflect.deleteProperty(saved, `${role}-adapter-module`);
+    if (
+      saved[`${role}-host`] !== undefined &&
+      saved[`${role}-host`] !== explicit[`${role}-host`]
+    )
+      removeSaved(saved, [`${role}-model`, `${role}-effort`]);
+  }
   if (explicit[`${role}-adapter-module`] !== undefined)
     removeSaved(saved, [`${role}-host`, `${role}-model`, `${role}-effort`]);
 }
@@ -40,7 +46,11 @@ function removeUnusedNativeOptions(saved: RunValues, merged: RunValues): void {
     )
   )
     removeSaved(saved, optionsWith("route", "codex"));
-  if (merged.host !== "claude")
+  if (
+    ![merged.host, merged["semantic-host"], merged["advisory-host"]].includes(
+      "claude",
+    )
+  )
     removeSaved(saved, optionsWith("route", "claude"));
 }
 

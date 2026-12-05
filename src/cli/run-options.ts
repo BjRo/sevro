@@ -135,13 +135,13 @@ export const RUN_OPTIONS = {
     kind: "path",
     private: true,
     section: "grading",
-    help: "<path>  Select this or --semantic-host codex.",
+    help: "<path>  Select this or --semantic-host <codex|claude>.",
   },
   "semantic-host": {
     type: "string",
     kind: "string",
     section: "grading",
-    help: "<codex>  Native semantic route; none selected by default.",
+    help: "<codex|claude>  Native semantic route; none selected by default.",
   },
   "semantic-model": {
     type: "string",
@@ -160,13 +160,13 @@ export const RUN_OPTIONS = {
     kind: "path",
     private: true,
     section: "grading",
-    help: "<path>  Select this or --advisory-host codex.",
+    help: "<path>  Select this or --advisory-host <codex|claude>.",
   },
   "advisory-host": {
     type: "string",
     kind: "string",
     section: "grading",
-    help: "<codex>  Native advisory route; none selected by default.",
+    help: "<codex|claude>  Native advisory route; none selected by default.",
   },
   "advisory-model": {
     type: "string",
