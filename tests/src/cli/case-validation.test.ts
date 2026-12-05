@@ -381,7 +381,11 @@ test.each([
   ["case-source-root", "/sources", "case sources require a root and map file"],
   ["task-verdict-policy", "unqualified", "invalid --task-verdict-policy"],
   ["replace-builtin-grader", "unqualified", "invalid --replace-builtin-grader"],
-  ["claude-uv-cache-dir", "/cache", "Claude options require --host claude"],
+  [
+    "claude-uv-cache-dir",
+    "/cache",
+    "Claude options require a Claude host route",
+  ],
   ["host", "unsupported", "unsupported --host"],
   ["protected-root", "relative", "--protected-root requires isolation"],
 ] as const)(

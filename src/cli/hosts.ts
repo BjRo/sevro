@@ -4,14 +4,18 @@ import {
   createClaudeHost,
   createCodexHost,
 } from "../hosts/index";
-import { InvocationError, nativeRoutes, type Invocation } from "./invocation";
+import { InvocationError, type Invocation } from "./invocation";
 import { loadHost } from "./loading";
 
 export async function selectedConcurrency(
   invocation: Invocation,
   configRoot: string,
 ): Promise<number | null> {
-  return nativeRoutes({ ...invocation, claude: undefined }).length
+  return [
+    invocation.codex,
+    invocation.semanticCodex,
+    invocation.advisoryCodex,
+  ].some(Boolean)
     ? codexAgentConcurrency(configRoot)
     : null;
 }
@@ -39,6 +43,7 @@ export async function secondaryHost(
   module: string | undefined,
   codex: Invocation["semanticCodex"],
   agentConcurrencyLimit: number | null,
+  claude: Invocation["semanticClaude"],
 ): Promise<HostAdapter | undefined> {
   if (module) return loadHost(module);
   if (codex)
@@ -46,6 +51,7 @@ export async function secondaryHost(
       createCodexHost({ ...codex, agentConcurrencyLimit }),
       codex.binary,
     );
+  if (claude) return retainExecutable(createClaudeHost(claude), claude.binary);
   return undefined;
 }
 

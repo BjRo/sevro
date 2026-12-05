@@ -72,13 +72,20 @@ function hostRoutes(values: Values) {
   const claude = values.host === "claude";
   const semanticCodex = values["semantic-host"] === "codex";
   const advisoryCodex = values["advisory-host"] === "codex";
+  const semanticClaude = values["semantic-host"] === "claude";
+  const advisoryClaude = values["advisory-host"] === "claude";
   return {
     codex,
     claude,
-    builtinHost: codex || claude,
+    builtinHost: ["codex", "claude"].includes(values.host ?? ""),
     semanticCodex,
     advisoryCodex,
-    anyCodex: codex || semanticCodex || advisoryCodex,
+    semanticClaude,
+    advisoryClaude,
+    semanticNative: ["codex", "claude"].includes(values["semantic-host"] ?? ""),
+    advisoryNative: ["codex", "claude"].includes(values["advisory-host"] ?? ""),
+    anyClaude: [claude, semanticClaude, advisoryClaude].some(Boolean),
+    anyCodex: [codex, semanticCodex, advisoryCodex].some(Boolean),
   };
 }
 
@@ -99,19 +106,19 @@ const HOST_COMPATIBILITY: CompatibilityRule[] = [
     message: "unsupported --host; use codex or claude",
   },
   {
-    invalid: (v, r) => v["semantic-host"] && !r.semanticCodex,
-    message: "unsupported --semantic-host; use codex",
+    invalid: (v, r) => v["semantic-host"] && !r.semanticNative,
+    message: "unsupported --semantic-host; use codex or claude",
   },
   {
-    invalid: (v, r) => v["advisory-host"] && !r.advisoryCodex,
-    message: "unsupported --advisory-host; use codex",
+    invalid: (v, r) => v["advisory-host"] && !r.advisoryNative,
+    message: "unsupported --advisory-host; use codex or claude",
   },
   {
-    invalid: (v, r) => r.semanticCodex && v["semantic-adapter-module"],
+    invalid: (v, r) => r.semanticNative && v["semantic-adapter-module"],
     message: "--semantic-host and --semantic-adapter-module are exclusive",
   },
   {
-    invalid: (v, r) => r.advisoryCodex && v["advisory-adapter-module"],
+    invalid: (v, r) => r.advisoryNative && v["advisory-adapter-module"],
     message: "--advisory-host and --advisory-adapter-module are exclusive",
   },
   {
@@ -128,18 +135,18 @@ const HOST_COMPATIBILITY: CompatibilityRule[] = [
   },
   {
     invalid: (v, r) =>
-      !r.semanticCodex && (v["semantic-model"] || v["semantic-effort"]),
-    message: "semantic model options require --semantic-host codex",
+      !r.semanticNative && (v["semantic-model"] || v["semantic-effort"]),
+    message: "semantic model options require --semantic-host codex or claude",
   },
   {
     invalid: (v, r) =>
-      !r.advisoryCodex && (v["advisory-model"] || v["advisory-effort"]),
-    message: "advisory model options require --advisory-host codex",
+      !r.advisoryNative && (v["advisory-model"] || v["advisory-effort"]),
+    message: "advisory model options require --advisory-host codex or claude",
   },
   {
     invalid: (v, r) =>
       v["advisory-exclude"]?.length &&
-      !r.advisoryCodex &&
+      !r.advisoryNative &&
       !v["advisory-adapter-module"],
     message: "--advisory-exclude requires an advisory route",
   },
@@ -148,16 +155,16 @@ const HOST_COMPATIBILITY: CompatibilityRule[] = [
     message: "Codex options require a Codex host route",
   },
   {
-    invalid: (v, r) => !r.claude && hasRouteOptions(v, "claude"),
-    message: "Claude options require --host claude",
+    invalid: (v, r) => !r.anyClaude && hasRouteOptions(v, "claude"),
+    message: "Claude options require a Claude host route",
   },
   {
     invalid: (v, r, roots) =>
       roots.length &&
       !v["shell-isolation"] &&
       !r.builtinHost &&
-      !r.semanticCodex &&
-      !r.advisoryCodex,
+      !r.semanticNative &&
+      !r.advisoryNative,
     message: "--protected-root requires isolation",
   },
 ];
@@ -297,14 +304,33 @@ function codexTimeout(value: string | undefined): number | undefined {
   return timeout;
 }
 
+function nativeRoleIdentity(
+  values: Values,
+  role: "candidate" | "semantic" | "advisory",
+) {
+  const modelKey = role === "candidate" ? "model" : (`${role}-model` as const);
+  const effortKey =
+    role === "candidate" ? "effort" : (`${role}-effort` as const);
+  return {
+    model: requiredOption(values[modelKey], `--${modelKey}`),
+    effort: requiredOption(values[effortKey], `--${effortKey}`),
+  };
+}
+
 function claudeHostOptions(
   values: Values,
   routes: Routes,
   roots: Roots,
   privateRoots: string[],
   toolchainBinDir: string | undefined,
+  role: "candidate" | "semantic" | "advisory",
 ) {
-  if (!routes.claude) return undefined;
+  const selected = {
+    candidate: routes.claude,
+    semantic: routes.semanticClaude,
+    advisory: routes.advisoryClaude,
+  };
+  if (!selected[role]) return undefined;
   return {
     retainHostDiagnostics: values["retain-host-diagnostics"] === true,
     binary: requiredOption(values["claude-bin"], "--claude-bin"),
@@ -324,8 +350,7 @@ function claudeHostOptions(
           ),
         }
       : {}),
-    model: requiredOption(values.model, "--model"),
-    effort: requiredOption(values.effort, "--effort"),
+    ...nativeRoleIdentity(values, role),
     toolchainBinDir,
     projectSettings: values["claude-project-settings"] ?? false,
     projectRoot: roots.projectRoot,
@@ -427,7 +452,7 @@ function invocationInputs(
     advisoryAdapterModule: values["advisory-adapter-module"],
     advisoryExcludedPaths: values["advisory-exclude"] ?? [],
     ...codexOptions,
-    claude: claudeOptions,
+    ...claudeOptions,
     shellIsolation: shellIsolationOptions(
       values,
       privateRoots,
@@ -476,13 +501,32 @@ function invocationContext(values: Values) {
     roots,
     privateRoots,
   );
-  const claudeOptions = claudeHostOptions(
-    values,
-    routes,
-    roots,
-    privateRoots,
-    toolchainBinDir,
-  );
+  const claudeOptions = {
+    claude: claudeHostOptions(
+      values,
+      routes,
+      roots,
+      privateRoots,
+      toolchainBinDir,
+      "candidate",
+    ),
+    semanticClaude: claudeHostOptions(
+      values,
+      routes,
+      roots,
+      privateRoots,
+      toolchainBinDir,
+      "semantic",
+    ),
+    advisoryClaude: claudeHostOptions(
+      values,
+      routes,
+      roots,
+      privateRoots,
+      toolchainBinDir,
+      "advisory",
+    ),
+  };
   return {
     routes,
     roots,
@@ -520,7 +564,7 @@ export async function parseInvocation(argv: string[]) {
 function resolveNativeBinaries(values: Values): void {
   const routes = hostRoutes(values);
   if (routes.anyCodex) values["codex-bin"] ??= nativeBinary("codex");
-  if (routes.claude) values["claude-bin"] ??= nativeBinary("claude");
+  if (routes.anyClaude) values["claude-bin"] ??= nativeBinary("claude");
 }
 
 function nativeBinary(host: "codex" | "claude"): string {
@@ -538,7 +582,12 @@ export type Invocation = Awaited<ReturnType<typeof parseInvocation>>;
 export function nativeRoutes(
   invocation: Pick<
     Invocation,
-    "codex" | "claude" | "semanticCodex" | "advisoryCodex"
+    | "codex"
+    | "claude"
+    | "semanticCodex"
+    | "advisoryCodex"
+    | "semanticClaude"
+    | "advisoryClaude"
   >,
 ) {
   return [
@@ -546,6 +595,8 @@ export function nativeRoutes(
     invocation.claude,
     invocation.semanticCodex,
     invocation.advisoryCodex,
+    invocation.semanticClaude,
+    invocation.advisoryClaude,
   ].filter((host) => host !== undefined);
 }
 

@@ -62,11 +62,13 @@ export async function prepareRunInvocation(
     invocation.semanticAdapterModule,
     invocation.semanticCodex,
     agentConcurrencyLimit,
+    invocation.semanticClaude,
   );
   const advisoryHost = await secondaryHost(
     invocation.advisoryAdapterModule,
     invocation.advisoryCodex,
     agentConcurrencyLimit,
+    invocation.advisoryClaude,
   );
   return {
     invocation,

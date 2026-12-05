@@ -343,15 +343,17 @@ qualitative judgment quality. The negative response gives the wrong command
 and port; semantic grading completes with a failing proposition.
 
 For an actual model candidate and judge, set the native variables above and
-export `SEVRO_RECIPE_JUDGE_MODEL` to an available Codex judge model:
+export `SEVRO_RECIPE_JUDGE_MODEL` to an available model for the selected judge host:
 
 ```sh
 node "$SEVRO_RECIPES/run.js" semantic codex --dry
 node "$SEVRO_RECIPES/run.js" semantic codex
 ```
 
-`semantic claude` selects a Claude candidate with a separate Codex judge;
-it needs both CLIs and the Codex auth path. A correct response is expected to
+`semantic claude` selects a Claude candidate with a separate Claude judge;
+it needs only the Claude CLI and its [credentials](native-hosts.md).
+Run `node "$SEVRO_RECIPES/run.js" semantic claude --dry` to prepare it, then
+omit `--dry` to execute both roles. A correct response is expected to
 pass; add `--fail` for the deliberately wrong-response task and an expected
 failed verdict. Live verdicts remain observations, not guarantees.
 

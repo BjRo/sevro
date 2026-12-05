@@ -53,7 +53,7 @@ const args = [
   import.meta.dirname,
   ...(await recipeInputs(options, root)),
   ...(await hostArguments(options, root)),
-  ...(await semanticArguments(options, root)),
+  ...semanticArguments(options),
   ...(options.dry ? ["--dry"] : []),
 ];
 const child = spawn(process.execPath, args.slice(1), {
